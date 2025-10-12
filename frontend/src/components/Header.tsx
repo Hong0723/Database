@@ -6,8 +6,14 @@ import { useRouter } from 'next/navigation';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useWishlist } from '../context/WishlistContext';
-import { motion, AnimatePresence } from 'framer-motion';
-import { ShoppingCart, Heart, User, LogOut, Home } from 'lucide-react';
+import { ShoppingCart, Heart, User, LogOut, Home, Search } from 'lucide-react';
+import { toast } from "sonner";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 
 export default function Header() {
   const { cartItems } = useCart();
@@ -16,57 +22,33 @@ export default function Header() {
   const router = useRouter();
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [notifications, setNotifications] = useState<{ id: number; message: string }[]>([]);
+  const prevCartItemsRef = useRef(0);
+  const prevWishlistItemsRef = useRef(0);
 
-  const dropdownRef = useRef<HTMLDivElement>(null);
-  const notifIdRef = useRef(0);
-
-  // null/undefined 안전 처리
   const safeCart = cartItems ?? [];
   const safeWishlist = wishlistItems ?? [];
 
   const totalCartItems = safeCart.reduce((sum, item) => sum + (item.quantity || 0), 0);
   const totalWishlistItems = safeWishlist.length;
 
-  // 드롭다운 외부 클릭 닫기
   useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setIsDropdownOpen(false);
-      }
+    if (totalCartItems > prevCartItemsRef.current) {
+      toast.success("상품이 장바구니에 추가되었습니다!");
     }
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  // 알림 푸시
-  const pushNotification = (message: string) => {
-    const id = notifIdRef.current++;
-    setNotifications((prev) => [...prev, { id, message }]);
-    setTimeout(() => {
-      setNotifications((prev) => prev.filter((n) => n.id !== id));
-    }, 3000);
-  };
-
-  // 장바구니 변경 시 알림
-  useEffect(() => {
-    if (totalCartItems > 0) {
-      pushNotification(`장바구니에 상품이 ${totalCartItems}개 있습니다.`);
-    }
+    prevCartItemsRef.current = totalCartItems;
   }, [totalCartItems]);
 
-  // 위시리스트 변경 시 알림
   useEffect(() => {
-    if (totalWishlistItems > 0) {
-      pushNotification(`위시리스트에 상품이 ${totalWishlistItems}개 있습니다.`);
+    if (totalWishlistItems > prevWishlistItemsRef.current) {
+      toast.info("상품이 위시리스트에 추가되었습니다!");
     }
+    prevWishlistItemsRef.current = totalWishlistItems;
   }, [totalWishlistItems]);
 
   const handleLogout = () => {
-    setIsDropdownOpen(false);
     logout();
     router.push('/');
+    toast.success("로그아웃되었습니다.");
   };
 
   const handleSearchSubmit = (e: React.FormEvent) => {
@@ -77,143 +59,112 @@ export default function Header() {
     }
   };
 
-  const handleUserButtonClick = () => {
-    if (user) {
-      setIsDropdownOpen(!isDropdownOpen);
-    } else {
-      router.push('/login');
-    }
-  };
+  const getUserInitials = (email: string) => {
+    return email ? email[0].toUpperCase() : '?';
+  }
 
   return (
-    <header className="bg-sky-300 shadow-md sticky top-0 z-50">
-      {/* 상단 네비게이션 */}
+    <header className="bg-background border-b shadow-sm sticky top-0 z-50">
       <nav className="container mx-auto px-4 py-3 flex justify-between items-center">
-        {/* 로고 */}
-        <Link
-          href="/"
-          className="text-2xl font-extrabold tracking-wide text-gray-900"
-        >
+        <Link href="/" className="text-2xl font-extrabold tracking-wide text-foreground">
           DanKook 쇼핑몰
         </Link>
 
-        {/* 검색창 */}
         <form onSubmit={handleSearchSubmit} className="hidden md:block w-full max-w-md mx-6">
           <div className="relative">
-            <input
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
               type="search"
               placeholder="상품 검색..."
-              className="w-full px-4 py-2 rounded-lg bg-white text-gray-800 focus:ring-2 focus:ring-blue-500 outline-none"
+              className="w-full pl-10 pr-4 py-2 rounded-lg bg-muted text-foreground focus:ring-2 focus:ring-ring outline-none"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
-            <button
-              type="submit"
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-600 hover:text-blue-600"
-            >
-              🔍
-            </button>
           </div>
         </form>
 
-        {/* 우측 버튼들 */}
-        <div className="flex items-center space-x-6">
-          {/* 위시리스트 */}
-          <Link href="/wishlist" className="flex items-center space-x-1 hover:text-blue-600">
-            <Heart className="w-5 h-5" />
-            <span className="text-sm font-medium">{totalWishlistItems}</span>
-          </Link>
-
-          {/* 장바구니 */}
-          <Link href="/cart" className="flex items-center space-x-1 hover:text-blue-600">
-            <ShoppingCart className="w-5 h-5" />
-            <span className="text-sm font-medium">{totalCartItems}</span>
-          </Link>
-
-          {/* 내정보 버튼 (드롭다운) */}
-          <div className="relative" ref={dropdownRef}>
-            <button
-              onClick={handleUserButtonClick}
-              className="flex items-center space-x-1 px-3 py-2 rounded-md bg-white hover:bg-gray-200 transition-colors"
-            >
-              <User className="w-5 h-5" />
-              <span className="text-sm font-medium">
-                {user ? user.email.split('@')[0] : '내정보'}
-              </span>
-            </button>
-
-            <AnimatePresence>
-              {isDropdownOpen && user && (
-                <motion.div
-                  initial={{ opacity: 0, y: -10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ duration: 0.2 }}
-                  className="absolute right-0 mt-2 w-48 bg-white shadow-lg rounded-lg py-2 z-50"
-                >
-                  <Link
-                    href="/mypage"
-                    className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                  >
-                    <Home className="w-4 h-4 mr-2" /> 마이페이지
-                  </Link>
-                  <Link
-                    href="/mypage/address"
-                    className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                  >
-                    <Home className="w-4 h-4 mr-2" /> 주소 관리
-                  </Link>
-                  <button
-                    onClick={handleLogout}
-                    className="flex items-center w-full px-4 py-2 text-sm text-red-600 hover:bg-gray-100"
-                  >
-                    <LogOut className="w-4 h-4 mr-2" /> 로그아웃
-                  </button>
-                </motion.div>
+        <div className="flex items-center space-x-2 md:space-x-4">
+          <Link href="/wishlist">
+            <Button variant="ghost" size="icon" className="relative">
+              <Heart className="h-5 w-5" />
+              {totalWishlistItems > 0 && (
+                <Badge variant="destructive" className="absolute -top-2 -right-2 h-5 w-5 justify-center p-0">{totalWishlistItems}</Badge>
               )}
-            </AnimatePresence>
-          </div>
+            </Button>
+          </Link>
+
+          <Link href="/cart">
+            <Button variant="ghost" size="icon" className="relative">
+              <ShoppingCart className="h-5 w-5" />
+              {totalCartItems > 0 && (
+                <Badge variant="destructive" className="absolute -top-2 -right-2 h-5 w-5 justify-center p-0">{totalCartItems}</Badge>
+              )}
+            </Button>
+          </Link>
+
+          {user ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+                  <Avatar className="h-8 w-8">
+                    <AvatarImage src="/placeholder-user.jpg" alt={user.email} />
+                    <AvatarFallback>{getUserInitials(user.email)}</AvatarFallback>
+                  </Avatar>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="w-56" align="end" forceMount>
+                <DropdownMenuLabel className="font-normal">
+                  <div className="flex flex-col space-y-1">
+                    <p className="text-sm font-medium leading-none">{user.email.split('@')[0]}</p>
+                    <p className="text-xs leading-none text-muted-foreground">
+                      {user.email}
+                    </p>
+                  </div>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link href="/mypage">
+                    <Home className="mr-2 h-4 w-4" />
+                    <span>마이페이지</span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/mypage/address">
+                    <Home className="mr-2 h-4 w-4" />
+                    <span>주소 관리</span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={handleLogout} className="text-red-600">
+                  <LogOut className="mr-2 h-4 w-4" />
+                  <span>로그아웃</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <Button onClick={() => router.push('/login')}>
+              <User className="mr-2 h-4 w-4" />
+              로그인
+            </Button>
+          )}
         </div>
       </nav>
 
-      {/* 모바일 검색창 */}
       <div className="md:hidden px-4 pb-3">
         <form onSubmit={handleSearchSubmit}>
           <div className="relative">
-            <input
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
               type="search"
               placeholder="상품 검색..."
-              className="w-full px-4 py-2 rounded-lg bg-white text-gray-800 focus:ring-2 focus:ring-blue-500 outline-none"
+              className="w-full pl-10 pr-4 py-2 rounded-lg bg-muted text-foreground focus:ring-2 focus:ring-ring outline-none"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
-            <button
-              type="submit"
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-600 hover:text-blue-600"
-            >
-              🔍
-            </button>
           </div>
         </form>
       </div>
 
-      {/* 알림 (Toast) 영역 */}
-      <div className="fixed top-16 right-4 space-y-2 z-50">
-        <AnimatePresence>
-          {notifications.map((n) => (
-            <motion.div
-              key={n.id}
-              initial={{ opacity: 0, x: 50 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 50 }}
-              transition={{ duration: 0.3 }}
-              className="bg-blue-600 text-white px-4 py-2 rounded-lg shadow-lg text-sm"
-            >
-              {n.message}
-            </motion.div>
-          ))}
-        </AnimatePresence>
-      </div>
     </header>
   );
 }

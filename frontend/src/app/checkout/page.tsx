@@ -11,8 +11,8 @@ interface CartItem {
   productName: string;
   price: string;
   image: string;
-  sizes: string[];
-  colors: string[];
+  size: string;
+  color: string;
 }
 
 export default function CheckoutPage() {
@@ -134,7 +134,7 @@ export default function CheckoutPage() {
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <p className="text-lg font-medium text-gray-900">{item.productName}</p>
-                        <small className="text-gray-500">사이즈: {item.sizes.join(', ')} / 색상: {item.colors.join(', ')}</small>
+                        <small className="text-gray-500">사이즈: {item.size} / 색상: {item.color}</small>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-lg text-gray-900">{parseFloat(item.price).toLocaleString()}원</td>
                       <td className="px-6 py-4 whitespace-nowrap text-lg font-medium text-gray-900">{item.quantity}</td>

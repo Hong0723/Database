@@ -5,6 +5,7 @@ import Header from '../components/Header';
 import { AuthProvider } from '../context/AuthContext';
 import { CartProvider } from '../context/CartContext';
 import { WishlistProvider } from '../context/WishlistContext';
+import { Toaster } from '@/components/ui/sonner';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -29,6 +30,7 @@ export default function RootLayout({
             <WishlistProvider>
               <Header />
               <main className="container mx-auto p-4 min-h-[calc(100vh-80px)]">{children}</main>
+              <Toaster />
             </WishlistProvider>
           </CartProvider>
         </AuthProvider>

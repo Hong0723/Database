@@ -1,4 +1,4 @@
-// File: C:\Users\kdh98\Downloads\DB_design\DB_design\DB_design\frontend\src\app\page.tsx
+// File: C:\Users\kdh98\Desktop\Database\frontend\src\app\page.tsx
 import * as entry from '../../../src/app/page.js'
 import type { ResolvingMetadata, ResolvingViewport } from 'next/dist/lib/metadata/types/metadata-interface.js'
 

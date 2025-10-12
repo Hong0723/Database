@@ -11,18 +11,31 @@ const port = process.env.PORT || 5000;
 app.use(cors());
 app.use(express.json());
 
+const pool = mysql.createPool({
+  host: process.env.DB_HOST,
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_DATABASE,
+  waitForConnections: true,
+  connectionLimit: 10,
+  queueLimit: 0
+});
+
 // Middleware to verify JWT token
-const authenticateToken = (req, res, next) => {
+const authenticateToken = async (req, res, next) => {
   const authHeader = req.headers['authorization'];
   const token = authHeader && authHeader.split(' ')[1];
 
   if (token == null) return res.sendStatus(401); // No token
 
-  jwt.verify(token, process.env.JWT_SECRET, (err, user) => {
-    if (err) return res.sendStatus(403); // Invalid token
+  try {
+    const user = await jwt.verify(token, process.env.JWT_SECRET);
     req.user = user;
     next();
-  });
+  } catch (err) {
+    console.error('JWT Verification Error:', err);
+    return res.sendStatus(403); // Invalid token
+  }
 };
 
 // Middleware to check if user is admin
@@ -676,16 +689,6 @@ app.get('/api/wishlist', authenticateToken, async (req, res) => {
     console.error('위시리스트 조회 중 오류 발생:', error);
     res.status(500).json({ message: '위시리스트 조회 중 서버 오류가 발생했습니다.', error: error.message });
   }
-});
-
-const pool = mysql.createPool({
-  host: process.env.DB_HOST,
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_DATABASE,
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0
 });
 
 // Test DB connection
